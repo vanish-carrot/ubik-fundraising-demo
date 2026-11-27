@@ -1,0 +1,9 @@
+.env
+data/*
+!data/.gitkeep
+.venv/
+__pycache__/
+*.pyc
+java/**/target/
+*.log
+.vscode/
