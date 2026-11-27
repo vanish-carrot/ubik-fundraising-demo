@@ -12,10 +12,6 @@ Son équipe fundraising veut des campagnes plus pertinentes, plus personnalisée
 
 En construction.
 
-## Démarrage
-
-À compléter.
-
 ## Licence
 
 MIT
