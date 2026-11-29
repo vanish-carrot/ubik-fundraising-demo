@@ -1,0 +1,51 @@
+##############################
+# Environnement local de la démo
+# RGPD : basé sur une stratégie de conception Privacy by Design (RGPD, article 25)
+# Le service db (PostgreSQL) héberge deux bases séparées.
+# ubik est la base d'Odoo, le CRM de l'équipe fundraising : elle contient les données personnelles des donateur·rices.
+# ubik_analytics est la base d'analyse, utilisée par le pipeline pour la segmentation et les rapports. Elle ne contient ni nom ni e-mail car ces calculs n'ont pas besoin de savoir qui est qui.
+# SÉCURITÉ : Odoo et le pipeline se connectent chacun avec leur propre utilisateur PostgreSQL. Chaque utilisateur ne peut ouvrir que sa base.
+# Si le mot de passe du pipeline fuite, il ne donne pas accès aux données personnelles.
+##############################
+name: ubik
+
+services:
+  db:
+    image: postgres:16.16
+    # Les variables ODOO_* et ANALYTICS_* servent uniquement au script d'init.
+    environment:
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:?POSTGRES_ADMIN_USER must be set in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?POSTGRES_ADMIN_PASSWORD must be set in .env}
+      ODOO_DB_USER: ${ODOO_DB_USER:?ODOO_DB_USER must be set in .env}
+      ODOO_DB_PASSWORD: ${ODOO_DB_PASSWORD:?ODOO_DB_PASSWORD must be set in .env}
+      ODOO_DB_NAME: ${ODOO_DB_NAME:?ODOO_DB_NAME must be set in .env}
+      ANALYTICS_DB_USER: ${ANALYTICS_DB_USER:?ANALYTICS_DB_USER must be set in .env}
+      ANALYTICS_DB_PASSWORD: ${ANALYTICS_DB_PASSWORD:?ANALYTICS_DB_PASSWORD must be set in .env}
+      ANALYTICS_DB_NAME: ${ANALYTICS_DB_NAME:?ANALYTICS_DB_NAME must be set in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Les scripts d'init ne tournent qu'une fois, au premier démarrage sur un volume vide.
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+      # Docker contourne le pare-feu de l'hôte.
+      # Sans 127.0.0.1, la base serait joignable depuis le réseau local.
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
+    healthcheck:
+    # -h 127.0.0.1 oblige pg_isready à passer par TCP.
+    # Pendant l'init, le serveur écoute seulement le socket Unix.
+    # Le service n'est donc prêt qu'une fois les scripts terminés.
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d postgres",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+
+    # TODO: ajouter le service mailpit.
+    # TODO: ajouter le service odoo.
+
+volumes:
+  pgdata:
