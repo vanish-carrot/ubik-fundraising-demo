@@ -31,9 +31,9 @@ services:
     ports:
       - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
     healthcheck:
-    # -h 127.0.0.1 oblige pg_isready à passer par TCP.
-    # Pendant l'init, le serveur écoute seulement le socket Unix.
-    # Le service n'est donc prêt qu'une fois les scripts terminés.
+      # -h 127.0.0.1 oblige pg_isready à passer par TCP.
+      # Pendant l'init, le serveur écoute seulement le socket Unix.
+      # Le service n'est donc prêt qu'une fois les scripts terminés.
       test:
         [
           "CMD-SHELL",
@@ -43,8 +43,27 @@ services:
       timeout: 5s
       retries: 10
 
+  mailpit:
+    image: axllent/mailpit:v1.34.0
+    # Pas de vérification de mise à jour ni de requête DNS inverse.
+    # Les feuilles de style et polices distantes des e-mails sont bloquées. Les images distantes ne le sont pas.
+    # --allowed-hosts active la protection contre le DNS rebinding : tout nom de domaine hors liste est refusé.
+    # Les adresses locales restent toujours acceptées, la valeur sert surtout à activer le filtre.
+    # La vérification des liens, du HTML et les captures d'écran contactent internet. Ne pas les utiliser.
+    # Sans option --database, les e-mails sont stockés dans une base temporaire, effacée à l'arrêt.
+    command:
+      - "--disable-version-check"
+      - "--smtp-disable-rdns"
+      - "--block-remote-css-and-fonts"
+      - "--allowed-hosts=127.0.0.1:${MAILPIT_WEB_HOST_PORT:-8025}"
+    # 8025 sert à lire les e-mails dans le navigateur, 1025 à les recevoir.
+    # Publiés sur 127.0.0.1 uniquement, comme pour db.
+    ports:
+      - "127.0.0.1:${MAILPIT_WEB_HOST_PORT:-8025}:8025"
+      - "127.0.0.1:${MAILPIT_SMTP_HOST_PORT:-1025}:1025"
+    # Le healthcheck est fourni par l'image (/mailpit readyz).
 
-    # TODO: ajouter le service mailpit.
+    
     # TODO: ajouter le service odoo.
 
 volumes:
