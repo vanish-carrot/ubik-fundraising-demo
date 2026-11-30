@@ -7,3 +7,4 @@ __pycache__/
 java/**/target/
 *.log
 .vscode/
+docker/odoo/odoo.conf

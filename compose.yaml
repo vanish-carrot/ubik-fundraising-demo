@@ -1,11 +1,11 @@
 ##############################
 # Environnement local de la démo
 # RGPD : basé sur une stratégie de conception Privacy by Design (RGPD, article 25)
-# Le service db (PostgreSQL) héberge deux bases séparées.
-# ubik est la base d'Odoo, le CRM de l'équipe fundraising : elle contient les données personnelles des donateur·rices.
-# ubik_analytics est la base d'analyse, utilisée par le pipeline pour la segmentation et les rapports. Elle ne contient ni nom ni e-mail car ces calculs n'ont pas besoin de savoir qui est qui.
-# SÉCURITÉ : Odoo et le pipeline se connectent chacun avec leur propre utilisateur PostgreSQL. Chaque utilisateur ne peut ouvrir que sa base.
-# Si le mot de passe du pipeline fuite, il ne donne pas accès aux données personnelles.
+# Le service db (PostgreSQL) héberge deux bases séparées
+# ubik est la base d'Odoo, le CRM de l'équipe fundraising : elle contient les données personnelles des donateur·rice·s
+# ubik_analytics est la base d'analyse, utilisée par le pipeline pour la segmentation et les rapports. Elle ne contient ni nom ni e-mail car ces calculs n'ont pas besoin de savoir qui est qui
+# SÉCURITÉ : Odoo et le pipeline se connectent chacun avec leur propre utilisateur PostgreSQL. Chaque utilisateur ne peut ouvrir que sa base
+# Si le mot de passe du pipeline fuite, il ne donne pas accès aux données personnelles
 ##############################
 name: ubik
 
@@ -27,7 +27,7 @@ services:
       # Les scripts d'init ne tournent qu'une fois, au premier démarrage sur un volume vide.
       - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
       # Docker contourne le pare-feu de l'hôte.
-      # Sans 127.0.0.1, la base serait joignable depuis le réseau local.
+      # Sans 127.0.0.1, la base serait joignable depuis le réseau local
     ports:
       - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
     healthcheck:
@@ -64,7 +64,37 @@ services:
     # Le healthcheck est fourni par l'image (/mailpit readyz).
 
     
-    # TODO: ajouter le service odoo.
+  odoo:
+    image: odoo:19.0-20261123
+    # Odoo attend que db & mailpit soient déclarés prêts, pas seulement démarrés.
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+    # HOST & USER sont transmis à Odoo en arguments par le script de démarrage de l'image.
+    # Le mot de passe passe par PGPASSWORD, lu directement par Odoo : il n'apparaît pas dans la liste des processus.
+    environment:
+      HOST: db
+      USER: ${ODOO_DB_USER:?ODOO_DB_USER must be set in .env}
+      PGPASSWORD: ${ODOO_DB_PASSWORD:?ODOO_DB_PASSWORD must be set in .env}
+    # --database fixe la base sur laquelle Odoo travaille, tâches planifiées comprises.
+    # --db-filter n'affiche que cette base dans l'interface web.
+    # $$ produit un $ final. Sans le doublement, Compose le prendrait pour le début d'une variable.
+    command:
+      - "odoo"
+      - "--database=${ODOO_DB_NAME:?ODOO_DB_NAME must be set in .env}"
+      - "--db-filter=^${ODOO_DB_NAME}$$"
+    # odoo-data garde les fichiers d'Odoo, comme les pièces jointes, entre deux démarrages.
+    # odoo.conf et nos modules sont montés en lecture seule. Cela évite les fuites.
+    volumes:
+      - odoo-data:/var/lib/odoo
+      - ./docker/odoo/odoo.conf:/etc/odoo/odoo.conf:ro
+      - ./odoo_addons:/mnt/extra-addons:ro
+    # Publié sur 127.0.0.1 uniquement, comme db & mailpit.
+    ports:
+      - "127.0.0.1:${ODOO_HOST_PORT:-8069}:8069"
 
 volumes:
   pgdata:
+  odoo-data:

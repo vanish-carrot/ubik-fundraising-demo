@@ -1,0 +1,34 @@
+##############################
+# Modèle de configuration d'Odoo
+# Objectif : aucune donnée ne quitte la machine, & aucun accès d'admin inutile n'est accepté
+# Copier ce fichier en odoo.conf, dans le même dossier. odoo.conf est exclu de Git
+# Le conteneur le monte en lecture seule : Odoo ne peut pas y écrire même si un réglage est changé depuis l'interface
+# Les var d'environement (ODOO_*, PG*) & la ligne de commande l'emportent sur ce fichier
+##############################
+[options]
+# Repris de la configuration par défaut de l'image, pour ne rien perdre en la remplaçant
+addons_path = /mnt/extra-addons
+data_dir = /var/lib/odoo
+
+# Aucune clé db_* ici, même vide
+# La connexion à la db passe par les var définies dans compose.yaml
+# Une clé db_* ici changerait la façon dont le démarrage transmet la connexion, avec des valeurs incohérentes
+
+# Le gestionnaire db permet de créer, copier, sauvegarder ou supprimer une base depuis le navigateur
+# On n'en a pas besoin dans cette demo donc on le masque pour réduire les accès possibles
+list_db = False
+# Le mot de passe maître protège ces mêmes opérations
+# Une valeur vide interdit tout accès par ce mot de passe
+# Ne jamais écrire False qinon Odoo l'ignore & revient au mot de passe par défaut, admin, connu de tous
+admin_passwd =
+
+# Odoo envoie périodiquement à ses serveurs des informations sur l'installation, comme le nombre d'utilisateurs et les modules installés
+# On veut qu'aucune information sur l'installation ne quitte la machine
+# 127.0.0.1 désigne ici le conteneur lui-même : la notification ne peut pas atteindre les serveurs d'Odoo
+publisher_warranty_url = http://127.0.0.1:9/
+
+# Les e-mails partent vers Mailpit, qui les garde et les affiche sans jamais les envoyer
+# Même si une fiche contenait par erreur une vraie adresse, aucun e-mail ne sortirait de la machine
+smtp_server = mailpit
+smtp_port = 1025
+email_from = noreply@ubik.example.org
