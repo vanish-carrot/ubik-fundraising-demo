@@ -19,7 +19,7 @@ data_dir = /var/lib/odoo
 list_db = False
 # Le mot de passe maître protège ces mêmes opérations
 # Une valeur vide interdit tout accès par ce mot de passe
-# Ne jamais écrire False qinon Odoo l'ignore & revient au mot de passe par défaut, admin, connu de tous
+# Ne jamais écrire False sinon Odoo l'ignore & revient au mot de passe par défaut, admin, connu de tous
 admin_passwd =
 
 # Odoo envoie périodiquement à ses serveurs des informations sur l'installation, comme le nombre d'utilisateurs et les modules installés
