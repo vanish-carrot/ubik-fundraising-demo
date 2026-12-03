@@ -1,0 +1,8 @@
+[
+  {"donation_id": "D0001", "name": "Samantha Caine", "email": "samantha.caine@example.org", "amount_cents": 2500, "donated_at": "2026-10-05", "email_marketing_consent": true},
+  {"donation_id": "D0002", "name": "Samantha Caine", "email": "Samantha.Caine@Example.org", "amount_cents": 5000, "donated_at": "2026-11-12", "email_marketing_consent": true},
+  {"donation_id": "D0003", "name": "Ellen Ripley", "email": " ellen.ripley@example.org ", "amount_cents": 1000, "donated_at": "2026-10-20", "email_marketing_consent": true},
+  {"donation_id": "D0004", "name": "Ellen Ripley", "email": "ellen.ripley@example.org", "amount_cents": 1500, "donated_at": "2026-11-18", "email_marketing_consent": true},
+  {"donation_id": "D0005", "name": "Angella Bennett", "email": "angella.bennett@example.org", "amount_cents": 3000, "donated_at": "2026-11-02", "email_marketing_consent": false},
+  {"donation_id": "D0006", "name": "Stanley Goodspeed", "email": "stanley.goodspeed@example.org", "amount_cents": 10000, "donated_at": "2026-11-25", "email_marketing_consent": true}
+]
