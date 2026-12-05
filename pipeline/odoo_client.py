@@ -1,27 +1,37 @@
 ##############################
-# Client JSON-2 minimal pour Odoo, utilisé par tout le pipeline.
-# Il ne lit que trois réglages dans .env : le port d'Odoo, le nom de la base & la clé d'API
-# La clé n'apparaît ni à l'affichage des réglages, ni dans les messages d'erreur
-# Une réponse d'erreur d'Odoo contient la trace complète, données comprises. Elle n'est jamais lue.
+# Client JSON-2 minimal pour Odoo, partagé par toutes les étapes
+# qui lui parlent.
+# Il ne lit que trois réglages dans .env : le port d'Odoo, le nom
+# de la base et la clé d'API.
+# La clé n'apparaît ni à l'affichage des réglages, ni dans les
+# messages d'erreur.
+# Une réponse d'erreur d'Odoo contient la trace de l'exception, qui
+# peut inclure des données. Le pipeline ne la lit jamais.
 ##############################
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import requests
-from dotenv import dotenv_values
+
+from pipeline.settings import read_env
 
 ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 TIMEOUT_SECONDS = 10
 USER_AGENT = "ubik-donations-pipeline"
 
-# La session ignore .netrc et les proxys définis dans l'environnement (vérifié dans le code de requests 2.34.2)
-# Un .netrc pourrait remplacer l'en-tête qui porte la clé, et un proxy ferait passer la clé, en clair, par un serveur intermédiaire.
-# Le pipeline ne parle qu'à Odoo
+# La session ignore .netrc et les proxys définis dans l'environnement
+# (vérifié dans le code de requests 2.34.2). Un .netrc pourrait
+# remplacer l'en-tête qui porte la clé, et un proxy pourrait faire
+# passer la clé en clair par un serveur intermédiaire. Ce client ne
+# parle qu'à Odoo, sur la machine : il n'a besoin ni de l'un ni de
+# l'autre.
 _session = requests.Session()
 _session.trust_env = False
 
-# la clé est exclue de l'affichage des réglages repr=False
-# Ne protège pas d'une conversion (asdict, vars). Ne jamais afficher, journaliser ni convertir ces réglages.
+
+# repr=False exclut la clé de l'affichage des réglages. Il ne protège
+# pas d'une conversion (asdict, vars) : ne jamais afficher, journaliser
+# ni convertir ces réglages.
 @dataclass(frozen=True)
 class OdooSettings:
     url: str
@@ -30,14 +40,13 @@ class OdooSettings:
 
 
 def load_settings() -> OdooSettings:
-    if not ENV_FILE.is_file():
-        raise FileNotFoundError(f"Missing settings file: {ENV_FILE}")
-    values = dotenv_values(ENV_FILE)
-    # Une variable vide, sans "=" ou absente arrête le programme. Le message nomme la variable, jamais sa valeur.
-    for name in ("ODOO_DB_NAME", "ODOO_API_KEY"):
-        if not values.get(name):
-            raise ValueError(f"Missing or empty setting: {name}")
-    # Odoo n'est publié que sur la machine. 8069 est le port par défaut de compose.yaml.
+    # read_env vérifie le fichier et les valeurs obligatoires, et ne
+    # renvoie que les trois valeurs demandées.
+    values = read_env(
+        ENV_FILE, ("ODOO_DB_NAME", "ODOO_API_KEY"), ("ODOO_HOST_PORT",)
+    )
+    # Odoo n'est publié que sur la machine. 8069 est le port par défaut
+    # de compose.yaml.
     return OdooSettings(
         url=f"http://127.0.0.1:{values.get('ODOO_HOST_PORT') or '8069'}",
         database=values["ODOO_DB_NAME"],
@@ -46,8 +55,9 @@ def load_settings() -> OdooSettings:
 
 
 def call(settings: OdooSettings, model: str, method: str, params: dict):
-    # La clé passe dans un en-tête, jamais dans l'URL car les messages d'erreur affichent l'URL
-    # Charset & User-Agent sont recommandés par la documentation JSON-2 d'Odoo 19
+    # La clé passe dans un en-tête, jamais dans l'URL : les messages
+    # d'erreur affichent l'URL. Le charset et le User-Agent sont
+    # recommandés par la documentation JSON-2 d'Odoo 19.
     response = _session.post(
         f"{settings.url}/json/2/{model}/{method}",
         headers={
