@@ -15,7 +15,7 @@ def read_env(env_file: Path, required: tuple, optional: tuple = ()) -> dict:
         raise FileNotFoundError(f"Missing settings file: {env_file}")
     # dotenv_values ne touche pas à l'environnement du programme. Les mots de passe de .env n'y arrivent pas.
     # Le fichier complet n'existe que dans cette fonction. Seules les valeurs demandées en sortent
-    values = dotenv_values(env_file)
+    values = dotenv_values(env_file, interpolate=False)
     # Une valeur obligatoire vide, sans "=" ou absente arrête le programme. Le message donne le nom de la variable jamais sa valeur.
     for name in required:
         if not values.get(name):
