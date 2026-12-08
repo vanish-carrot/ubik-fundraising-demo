@@ -8,3 +8,4 @@ java/**/target/
 *.log
 .vscode/
 docker/odoo/odoo.conf
+reports/
